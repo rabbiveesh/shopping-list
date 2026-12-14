@@ -1,10 +1,24 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
+
+import type { Item } from '@/core'
 
 import { useShoppingStore } from '@/stores/shopping'
 
 const shopping = useShoppingStore()
 const inCart = computed(() => shopping.lists.inCart)
+// Starting over shows Undo for a few seconds instead of asking first.
+const startedOver = ref<Item[]>([])
+
+function startOver() {
+  startedOver.value = shopping.startOver()
+}
+
+function undoStartOver() {
+  shopping.putBack(startedOver.value)
+  startedOver.value = []
+}
+
 const tripSize = computed(
   () => shopping.toBuyCount + inCart.value.length + shopping.lists.fillIn.length,
 )
@@ -75,10 +89,31 @@ const tripSize = computed(
     </v-btn>
   </template>
 
+  <v-snackbar
+    :model-value="startedOver.length > 0"
+    :timeout="6000"
+    @update:model-value="startedOver = []"
+  >
+    Cart put back on the list
+    <template #actions>
+      <v-btn variant="text" class="text-none font-weight-bold" @click="undoStartOver">Undo</v-btn>
+    </template>
+  </v-snackbar>
+
   <v-footer app class="px-4 py-3 d-flex align-center ga-3" elevation="4">
     <span class="flex-grow-1 text-body-1">
       <strong class="text-h6">{{ inCart.length }}</strong> of {{ tripSize }} in the cart
     </span>
+    <v-btn
+      variant="text"
+      rounded="pill"
+      class="text-none"
+      prepend-icon="mdi-restart"
+      :disabled="inCart.length === 0"
+      @click="startOver"
+    >
+      Start over
+    </v-btn>
     <v-btn
       color="primary"
       rounded="pill"

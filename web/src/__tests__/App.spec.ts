@@ -150,6 +150,69 @@ describe('the app', () => {
     ).toBeInTheDocument()
   })
 
+  it('clearing the list while picking empties the list and the cart, but keeps the fill-in list', async () => {
+    const router = await openApp()
+    const user = userEvent.setup()
+    for (const name of ['Bamba', 'Eggs', 'Honey'])
+      await user.click(await screen.findByRole('button', { name }))
+    await go(router, '/shop')
+    await user.click(await screen.findByRole('button', { name: 'Tick off Bamba' }))
+    await user.click(screen.getByRole('button', { name: "Can't find Honey" }))
+
+    await go(router, '/pick')
+    await user.click(await screen.findByRole('button', { name: 'Clear list' }))
+    expect(screen.getByText(/on the list/)).toHaveTextContent('0 on the list')
+    expect(screen.getByRole('button', { name: 'Bamba' })).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.getByRole('button', { name: 'Eggs' })).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.getByRole('button', { name: 'Clear list' })).toBeDisabled()
+
+    await go(router, '/fill-in')
+    expect(
+      await screen.findByRole('button', { name: 'Put Honey back on the list' }),
+    ).toBeInTheDocument()
+  })
+
+  it('undo brings a cleared list back as it was', async () => {
+    const router = await openApp()
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Bamba' }))
+    await user.click(screen.getByRole('button', { name: 'Eggs' }))
+    await go(router, '/shop')
+    await user.click(await screen.findByRole('button', { name: 'Tick off Bamba' }))
+
+    await go(router, '/pick')
+    await user.click(await screen.findByRole('button', { name: 'Clear list' }))
+    await user.click(await screen.findByRole('button', { name: 'Undo' }))
+
+    await go(router, '/shop')
+    expect(
+      await screen.findByRole('button', { name: 'Put Bamba back on the list' }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Tick off Eggs' })).toBeInTheDocument()
+  })
+
+  it('starting a shop over puts the cart back on the list, with a way to undo', async () => {
+    const router = await openApp()
+    const user = userEvent.setup()
+    for (const name of ['Bamba', 'Eggs', 'Honey'])
+      await user.click(await screen.findByRole('button', { name }))
+    await go(router, '/shop')
+    await user.click(await screen.findByRole('button', { name: 'Tick off Bamba' }))
+    await user.click(screen.getByRole('button', { name: "Can't find Honey" }))
+
+    await user.click(screen.getByRole('button', { name: 'Start over' }))
+    expect(screen.getByRole('button', { name: 'Tick off Bamba' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Tick off Eggs' })).toBeInTheDocument()
+    // What couldn't be found stays on the fill-in list.
+    expect(screen.queryByRole('button', { name: 'Tick off Honey' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Start over' })).toBeDisabled()
+
+    await user.click(await screen.findByRole('button', { name: 'Undo' }))
+    expect(
+      await screen.findByRole('button', { name: 'Put Bamba back on the list' }),
+    ).toBeInTheDocument()
+  })
+
   it('remembers the list after the app is closed and opened again', async () => {
     await openApp()
     const user = userEvent.setup()

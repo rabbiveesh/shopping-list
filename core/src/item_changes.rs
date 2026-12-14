@@ -8,7 +8,9 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 use tsify::Tsify;
 
-use crate::items::{after_shop, picked, Item, StarterItem, Status};
+use crate::items::{
+    after_clearing_list, after_shop, after_starting_over, picked, Item, StarterItem, Status,
+};
 use change_graph::{Change, Edit, Merged, Record};
 
 /// One field of an item, set to a new value.
@@ -217,14 +219,41 @@ pub fn status_edit(status: Status) -> ItemOp {
     set_status(status)
 }
 
-/// The edits that finish a shop, one per item whose list changes.
-pub fn finish_shop_edits(items: &[Item]) -> Vec<ItemEdits> {
+/// One edit for each item whose status `rule` changes.
+fn moving_all(items: &[Item], rule: fn(Status) -> Status) -> Vec<ItemEdits> {
     items
         .iter()
-        .filter(|i| after_shop(i.status) != i.status)
+        .filter(|i| rule(i.status) != i.status)
         .map(|i| ItemEdits {
             item_id: i.id.clone(),
-            edits: vec![set_status(after_shop(i.status))],
+            edits: vec![set_status(rule(i.status))],
+        })
+        .collect()
+}
+
+/// The edits that finish a shop, one per item whose list changes.
+pub fn finish_shop_edits(items: &[Item]) -> Vec<ItemEdits> {
+    moving_all(items, after_shop)
+}
+
+/// The edits that clear the list while picking, one per item whose list changes.
+pub fn clear_list_edits(items: &[Item]) -> Vec<ItemEdits> {
+    moving_all(items, after_clearing_list)
+}
+
+/// The edits that start a shop over, one per item whose list changes.
+pub fn start_over_edits(items: &[Item]) -> Vec<ItemEdits> {
+    moving_all(items, after_starting_over)
+}
+
+/// The edits that put each of these items back on the list it was on, as they were
+/// before something moved them (to undo a clear or a start over).
+pub fn put_back_edits(before: &[Item]) -> Vec<ItemEdits> {
+    before
+        .iter()
+        .map(|i| ItemEdits {
+            item_id: i.id.clone(),
+            edits: vec![set_status(i.status)],
         })
         .collect()
 }
@@ -232,7 +261,7 @@ pub fn finish_shop_edits(items: &[Item]) -> Vec<ItemEdits> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use change_graph::{record, Stamp};
+    use change_graph::{record, record_all, RecordEdit, Stamp};
 
     fn stamp(device: &str, at: f64) -> Stamp {
         Stamp {
@@ -342,6 +371,87 @@ mod tests {
                 edits: vec![status_edit(Status::Off)],
             }]
         );
+    }
+
+    fn log_with(statuses: &[(&str, Status)]) -> Vec<Change<ItemEdit>> {
+        let mut log = Vec::new();
+        for (n, (id, status)) in statuses.iter().enumerate() {
+            let new = record(
+                &log,
+                id,
+                ops(vec![status_edit(*status)]),
+                &stamp("phone", n as f64 + 1.0),
+            );
+            log.extend(new);
+        }
+        log
+    }
+
+    fn apply_all(log: &mut Vec<Change<ItemEdit>>, edits: Vec<ItemEdits>, at: f64) {
+        let edits = edits
+            .into_iter()
+            .flat_map(|e| {
+                ops(e.edits).into_iter().map(move |edit| RecordEdit {
+                    record_id: e.item_id.clone(),
+                    edit,
+                })
+            })
+            .collect();
+        let new = record_all(log, edits, &stamp("phone", at));
+        log.extend(new);
+    }
+
+    fn three_items() -> (Vec<StarterItem>, Vec<Change<ItemEdit>>) {
+        let mut starter = starter();
+        starter.push(StarterItem {
+            id: "eggs".to_string(),
+            name: "Eggs".to_string(),
+            aisle: "Shop".to_string(),
+        });
+        let log = log_with(&[
+            ("milk", Status::Got),
+            ("rice cakes", Status::Needed),
+            ("eggs", Status::Missing),
+        ]);
+        (starter, log)
+    }
+
+    #[test]
+    fn clearing_the_list_leaves_only_the_fill_in_list() {
+        let (starter, mut log) = three_items();
+        let edits = clear_list_edits(&ledger(&starter, &log).items);
+        assert_eq!(edits.len(), 2);
+        apply_all(&mut log, edits, 10.0);
+        let after = ledger(&starter, &log);
+        assert_eq!(status_of(&after, "milk"), Some(Status::Off));
+        assert_eq!(status_of(&after, "rice cakes"), Some(Status::Off));
+        assert_eq!(status_of(&after, "eggs"), Some(Status::Missing));
+    }
+
+    #[test]
+    fn starting_over_puts_the_cart_back_and_leaves_the_fill_in_list() {
+        let (starter, mut log) = three_items();
+        let edits = start_over_edits(&ledger(&starter, &log).items);
+        apply_all(&mut log, edits, 10.0);
+        let after = ledger(&starter, &log);
+        assert_eq!(status_of(&after, "milk"), Some(Status::Needed));
+        assert_eq!(status_of(&after, "rice cakes"), Some(Status::Needed));
+        assert_eq!(status_of(&after, "eggs"), Some(Status::Missing));
+    }
+
+    #[test]
+    fn undoing_a_clear_brings_the_list_and_cart_back_as_they_were() {
+        let (starter, mut log) = three_items();
+        let before = ledger(&starter, &log).items;
+        let edits = clear_list_edits(&before);
+        let moved: Vec<Item> = before
+            .iter()
+            .filter(|i| edits.iter().any(|e| e.item_id == i.id))
+            .cloned()
+            .collect();
+        apply_all(&mut log, edits, 10.0);
+        apply_all(&mut log, put_back_edits(&moved), 11.0);
+        assert_eq!(ledger(&starter, &log).items, before);
     }
 
     #[test]

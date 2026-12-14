@@ -89,6 +89,21 @@ pub fn finish_shop_edits(items: Vec<Ts<Item>>) -> Result<Vec<Ts<ItemEdits>>, JsE
     to_ts(item_changes::finish_shop_edits(&to_rust(items)?))
 }
 
+#[wasm_bindgen(js_name = clearListEdits)]
+pub fn clear_list_edits(items: Vec<Ts<Item>>) -> Result<Vec<Ts<ItemEdits>>, JsError> {
+    to_ts(item_changes::clear_list_edits(&to_rust(items)?))
+}
+
+#[wasm_bindgen(js_name = startOverEdits)]
+pub fn start_over_edits(items: Vec<Ts<Item>>) -> Result<Vec<Ts<ItemEdits>>, JsError> {
+    to_ts(item_changes::start_over_edits(&to_rust(items)?))
+}
+
+#[wasm_bindgen(js_name = putBackEdits)]
+pub fn put_back_edits(before: Vec<Ts<Item>>) -> Result<Vec<Ts<ItemEdits>>, JsError> {
+    to_ts(item_changes::put_back_edits(&to_rust(before)?))
+}
+
 fn to_rust<T>(values: Vec<Ts<T>>) -> Result<Vec<T>, JsError>
 where
     T: Tsify + serde::de::DeserializeOwned,

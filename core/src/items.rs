@@ -84,6 +84,24 @@ pub fn after_shop(status: Status) -> Status {
     }
 }
 
+/// Clearing the list while picking takes everything off it, in the cart or not. The
+/// fill-in list stays: things leave it only one at a time.
+pub fn after_clearing_list(status: Status) -> Status {
+    match status {
+        Status::Needed | Status::Got => Status::Off,
+        other => other,
+    }
+}
+
+/// Starting a shop over puts everything in the cart back on the list. The fill-in list
+/// stays: things leave it only one at a time.
+pub fn after_starting_over(status: Status) -> Status {
+    match status {
+        Status::Got => Status::Needed,
+        other => other,
+    }
+}
+
 /// Groups items by aisle, keeping the order items come in.
 pub fn aisles(items: &[Item]) -> Vec<Aisle> {
     let mut aisles: Vec<Aisle> = Vec::new();
@@ -154,6 +172,22 @@ mod tests {
         assert_eq!(after_shop(Status::Got), Status::Off);
         assert_eq!(after_shop(Status::Needed), Status::Needed);
         assert_eq!(after_shop(Status::Missing), Status::Missing);
+    }
+
+    #[test]
+    fn clearing_the_list_empties_it_and_the_cart_but_keeps_the_fill_in_list() {
+        assert_eq!(after_clearing_list(Status::Needed), Status::Off);
+        assert_eq!(after_clearing_list(Status::Got), Status::Off);
+        assert_eq!(after_clearing_list(Status::Missing), Status::Missing);
+        assert_eq!(after_clearing_list(Status::Off), Status::Off);
+    }
+
+    #[test]
+    fn starting_a_shop_over_puts_the_cart_back_on_the_list_and_keeps_the_fill_in_list() {
+        assert_eq!(after_starting_over(Status::Got), Status::Needed);
+        assert_eq!(after_starting_over(Status::Needed), Status::Needed);
+        assert_eq!(after_starting_over(Status::Missing), Status::Missing);
+        assert_eq!(after_starting_over(Status::Off), Status::Off);
     }
 
     #[test]
