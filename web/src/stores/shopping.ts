@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 
 import {
+  clearListEdits,
   finishShopEdits,
   isOnList,
   itemNamed,
@@ -10,10 +11,13 @@ import {
   newCatalogueItemEdits,
   newItemEdits,
   pickEdit,
+  putBackEdits,
   recordItemEdits,
+  startOverEdits,
   statusEdit,
   type Item,
   type ItemChange,
+  type ItemEdits,
   type ItemOp,
   type Status,
 } from '@/core'
@@ -88,10 +92,21 @@ export const useShoppingStore = defineStore('shopping', () => {
   /** Brings back a deleted item, as it was. */
   const restore = (itemId: string) => apply(itemId, [{ op: 'deleted', value: false }])
 
-  /** Takes what's in the cart off the list. */
-  function finishShop() {
-    for (const { itemId, edits } of finishShopEdits(items.value)) apply(itemId, edits)
+  /** Makes edits to several items, and returns those items as they were before. */
+  function applyAll(all: ItemEdits[]): Item[] {
+    const before = items.value.filter((i) => all.some((e) => e.itemId === i.id))
+    for (const { itemId, edits } of all) apply(itemId, edits)
+    return before
   }
+
+  /** Takes what's in the cart off the list. */
+  const finishShop = () => applyAll(finishShopEdits(items.value))
+  /** Empties the list and the cart; the fill-in list stays. Returns what moved, for undo. */
+  const clearList = () => applyAll(clearListEdits(items.value))
+  /** Puts everything in the cart back on the list. Returns what moved, for undo. */
+  const startOver = () => applyAll(startOverEdits(items.value))
+  /** Undoes a clear or a start over: puts these items back as they were. */
+  const putBack = (before: Item[]) => applyAll(putBackEdits(before))
 
   /** Settles a conflict by recording the chosen value as the newest edit. */
   const choose = (itemId: string, op: ItemOp) => apply(itemId, [op])
@@ -113,6 +128,9 @@ export const useShoppingStore = defineStore('shopping', () => {
     remove,
     restore,
     finishShop,
+    clearList,
+    startOver,
+    putBack,
     choose,
   }
 })

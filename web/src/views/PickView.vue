@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { vOnLongPress } from '@vueuse/components'
 
 import { isOnList, type Item } from '@/core'
@@ -48,6 +48,7 @@ function tap(item: Item) {
 
 function remove(item: Item) {
   armed.value = null
+  cleared.value = []
   shopping.remove(item)
   deleted.value = item
 }
@@ -55,6 +56,20 @@ function remove(item: Item) {
 function undo() {
   if (deleted.value) shopping.restore(deleted.value.id)
   deleted.value = null
+}
+
+// Clearing the list shows Undo for a few seconds instead of asking first.
+const cleared = ref<Item[]>([])
+const listEmpty = computed(() => shopping.toBuyCount === 0 && shopping.lists.inCart.length === 0)
+
+function clearList() {
+  deleted.value = null
+  cleared.value = shopping.clearList()
+}
+
+function undoClear() {
+  shopping.putBack(cleared.value)
+  cleared.value = []
 }
 
 // On the list: filled green with a tick. Couldn't find last time: purple. Otherwise plain.
@@ -161,10 +176,27 @@ function look(item: Item) {
     </template>
   </v-snackbar>
 
+  <v-snackbar :model-value="cleared.length > 0" :timeout="6000" @update:model-value="cleared = []">
+    List cleared
+    <template #actions>
+      <v-btn variant="text" class="text-none font-weight-bold" @click="undoClear">Undo</v-btn>
+    </template>
+  </v-snackbar>
+
   <v-footer app class="px-4 py-3 d-flex align-center ga-3" elevation="4">
     <span class="flex-grow-1 text-body-1">
       <strong class="text-h6">{{ shopping.toBuyCount }}</strong> on the list
     </span>
+    <v-btn
+      variant="text"
+      rounded="pill"
+      class="text-none"
+      prepend-icon="mdi-restart"
+      :disabled="listEmpty"
+      @click="clearList"
+    >
+      Clear list
+    </v-btn>
     <v-btn color="primary" rounded="pill" class="text-none" to="/shop">Go shopping</v-btn>
   </v-footer>
 </template>

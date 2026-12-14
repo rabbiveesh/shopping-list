@@ -10,6 +10,13 @@ A shopping list in three stages, so planning, shopping and catching up on what w
 
 "Finish shop" takes what's in the cart off the list.
 
+Each of the first two stages has its own reset, one tap with Undo for a few seconds (no "are you sure?"):
+
+- **Clear list** (Pick): everything on the list, in the cart or not, comes off it.
+- **Start over** (Shop): everything in the cart goes back on the list.
+
+Neither touches the fill-in list: things leave it only when the user clears them one at a time.
+
 ## What it does today (v1)
 
 - The three stages above, with counts on the Shop and Fill-in tabs.
@@ -24,6 +31,8 @@ A shopping list in three stages, so planning, shopping and catching up on what w
 - **Starter items aren't stored**, 2026-11-10: the log only records what the user does, and the core folds it over the starter catalogue. Changing the catalogue needs no data migration.
 - **Local first**, 2026-11-10: the list lives on the phone until the user signs in, so the app is usable before the cloud project exists.
 - **Finishing a shop keeps what wasn't got on the list**, and keeps the fill-in list as it is (best guess, 2026-11-10; open below).
+
+- **Two resets, not one**, 2026-12-14: Pick clears the whole list (a fresh list for the next shop); Shop un-ticks the cart (redo a shop). Both keep the fill-in list, which only the user empties, item by item. Undo instead of a confirm, like deleting.
 
 ## Open questions
 
