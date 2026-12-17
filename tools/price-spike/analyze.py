@@ -128,7 +128,7 @@ def overlap():
     stocks = {}
     for path in sorted(files(r"^pricefull")):
         root, _ = load(path)
-        key = f"{chain_of(path)}-{os.path.basename(path).split('-')[-2]}"
+        key = f"{chain_of(path)}-{os.path.basename(path).split('-')[-3]}"
         prices = {}
         for i in records(root, "itemcode"):
             code = i.get("itemcode", "")
