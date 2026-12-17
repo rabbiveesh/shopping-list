@@ -51,7 +51,10 @@ def chain_of(path):
 
 def stores():
     picked = []
-    for path in sorted(files(r"store")):
+    latest = {}
+    for path in sorted(files(r"^stores.*\.(xml|gz)$")):
+        latest[chain_of(path)] = path  # names end in a timestamp, so last is newest
+    for path in latest.values():
         try:
             root, _ = load(path)
         except Exception as e:  # noqa: BLE001 - spike: report and go on
@@ -78,7 +81,7 @@ def prices():
         sizes[chain_of(path)] += os.path.getsize(path)
     for chain, size in sorted(sizes.items()):
         print(f"## {chain}: {size / 1e6:.1f} MB of price+promo files on disk")
-    for path in sorted(files(r"pricefull")):
+    for path in sorted(files(r"^pricefull")):
         try:
             root, raw = load(path)
         except Exception as e:  # noqa: BLE001
@@ -91,7 +94,7 @@ def prices():
             f"PRICE {chain_of(path)} {os.path.basename(path)} gz={os.path.getsize(path)} xml={raw}"
             f" items={len(items)} weighted={weighted} internal_codes={internal}"
         )
-    for path in sorted(files(r"promofull")):
+    for path in sorted(files(r"^promofull")):
         try:
             root, raw = load(path)
         except Exception as e:  # noqa: BLE001

@@ -10,20 +10,20 @@ jobs:
     timeout-minutes: 60
     env:
       CHAINS_ALL: ""
+      # Branches within a short drive of French Hill, plus the user's usual Osher Ad.
+      STORES: >-
+        OSHER_AD:028,OSHER_AD:003,RAMI_LEVY:022,RAMI_LEVY:048,RAMI_LEVY:013,
+        SHUFERSAL:21,SHUFERSAL:245,SHUFERSAL:496,SHUFERSAL:448,
+        MAAYAN_2000:003,MAAYAN_2000:002,MAAYAN_2000:004,MAAYAN_2000:006,
+        ZOL_VEBEGADOL:011,ZOL_VEBEGADOL:007,YOHANANOF:020,SHEFA_BARCART_ASHEM:003
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - run: pip install il-supermarket-scraper==1.1.5
-      - name: Store lists
-        run: python tools/price-spike/fetch.py stores
-      - name: Jerusalem branches
-        run: python tools/price-spike/analyze.py stores | tee stores.txt
       - name: Price and promo files for Jerusalem branches
-        run: |
-          export $(grep '^STORES=' stores.txt)
-          python tools/price-spike/fetch.py prices
+        run: python tools/price-spike/fetch.py prices
       - name: Price and promo summary
         if: always()
         run: python tools/price-spike/analyze.py prices
