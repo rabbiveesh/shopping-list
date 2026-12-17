@@ -122,9 +122,6 @@ def prices():
             print(f"   e.g. {d}")
 
 
-if __name__ == "__main__":
-    {"stores": stores, "prices": prices, "overlap": overlap}[sys.argv[1]]()
-
 
 def overlap():
     """How many of the usual store's barcoded items each other store also sells, and cheaper?"""
@@ -153,3 +150,7 @@ def overlap():
             f"OVERLAP {key}: {len(prices)} items, {len(common)} shared with base,"
             f" cheaper={cheaper} dearer={dearer} basket_ratio={ratio:.3f}"
         )
+
+
+if __name__ == "__main__":
+    {"stores": stores, "prices": prices, "overlap": overlap}[sys.argv[1]]()
