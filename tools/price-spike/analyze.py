@@ -123,4 +123,33 @@ def prices():
 
 
 if __name__ == "__main__":
-    {"stores": stores, "prices": prices}[sys.argv[1]]()
+    {"stores": stores, "prices": prices, "overlap": overlap}[sys.argv[1]]()
+
+
+def overlap():
+    """How many of the usual store's barcoded items each other store also sells, and cheaper?"""
+    stocks = {}
+    for path in sorted(files(r"^pricefull")):
+        root, _ = load(path)
+        key = f"{chain_of(path)}-{os.path.basename(path).split('-')[-2]}"
+        prices = {}
+        for i in records(root, "itemcode"):
+            code = i.get("itemcode", "")
+            if len(code) >= 12 and not code.startswith("7290000") and i.get("bisweighted") != "1":
+                try:
+                    prices[code] = float(i.get("itemprice", "nan"))
+                except ValueError:
+                    pass
+        stocks[key] = prices
+    home = next(k for k in stocks if k.startswith("Osherad-028"))
+    base = stocks[home]
+    print(f"OVERLAP base {home}: {len(base)} barcoded items")
+    for key, prices in sorted(stocks.items()):
+        common = base.keys() & prices.keys()
+        cheaper = sum(1 for c in common if prices[c] < base[c] - 0.005)
+        dearer = sum(1 for c in common if prices[c] > base[c] + 0.005)
+        ratio = sum(prices[c] for c in common) / max(sum(base[c] for c in common), 0.01)
+        print(
+            f"OVERLAP {key}: {len(prices)} items, {len(common)} shared with base,"
+            f" cheaper={cheaper} dearer={dearer} basket_ratio={ratio:.3f}"
+        )

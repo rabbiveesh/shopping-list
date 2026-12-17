@@ -27,6 +27,9 @@ jobs:
       - name: Price and promo summary
         if: always()
         run: python tools/price-spike/analyze.py prices
+      - name: Shared items with the usual store
+        if: always()
+        run: python tools/price-spike/analyze.py overlap
       - name: Sizes
         if: always()
         run: find . -path ./.git -prune -o -type f \( -iname '*.xml' -o -iname '*.gz' \) -printf '%s %p\n' | sort -k2 > sizes.txt; wc -l sizes.txt; du -sh dumps || true
