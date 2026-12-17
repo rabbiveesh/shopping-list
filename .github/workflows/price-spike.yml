@@ -9,8 +9,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
-      STORES: ""
-      CHAINS_ALL: OSHER_AD
+      CHAINS_ALL: ""
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -19,8 +18,15 @@ jobs:
       - run: pip install il-supermarket-scraper==1.1.5
       - name: Store lists
         run: python tools/price-spike/fetch.py stores
-      - name: Price and promo files
-        run: python tools/price-spike/fetch.py prices
+      - name: Jerusalem branches
+        run: python tools/price-spike/analyze.py stores | tee stores.txt
+      - name: Price and promo files for Jerusalem branches
+        run: |
+          export $(grep '^STORES=' stores.txt)
+          python tools/price-spike/fetch.py prices
+      - name: Price and promo summary
+        if: always()
+        run: python tools/price-spike/analyze.py prices
       - name: Sizes
         if: always()
         run: find . -path ./.git -prune -o -type f \( -iname '*.xml' -o -iname '*.gz' \) -printf '%s %p\n' | sort -k2 > sizes.txt; wc -l sizes.txt; du -sh dumps || true
