@@ -11,11 +11,7 @@ jobs:
     env:
       CHAINS_ALL: ""
       # Branches within a short drive of French Hill, plus the user's usual Osher Ad.
-      STORES: >-
-        OSHER_AD:028,OSHER_AD:003,RAMI_LEVY:022,RAMI_LEVY:048,RAMI_LEVY:013,
-        SHUFERSAL:21,SHUFERSAL:245,SHUFERSAL:496,SHUFERSAL:448,
-        MAAYAN_2000:003,MAAYAN_2000:002,MAAYAN_2000:004,MAAYAN_2000:006,
-        ZOL_VEBEGADOL:011,ZOL_VEBEGADOL:007,YOHANANOF:020,SHEFA_BARCART_ASHEM:003
+      STORES: OSHER_AD:028
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -27,9 +23,10 @@ jobs:
       - name: Price and promo summary
         if: always()
         run: python tools/price-spike/analyze.py prices
-      - name: Shared items with the usual store
+      - name: Pictures on Open Food Facts
         if: always()
-        run: python tools/price-spike/analyze.py overlap
+        working-directory: tools/price-spike
+        run: ln -s ../../dumps dumps && python images.py
       - name: Sizes
         if: always()
         run: find . -path ./.git -prune -o -type f \( -iname '*.xml' -o -iname '*.gz' \) -printf '%s %p\n' | sort -k2 > sizes.txt; wc -l sizes.txt; du -sh dumps || true
