@@ -1,0 +1,34 @@
+# One-off spike for pricing the list at nearby stores. Runs only on the spike branch.
+name: Price data spike
+on:
+  push:
+    branches: [claude/project-thread-spt00z]
+    paths: [tools/price-spike/**, .github/workflows/price-spike.yml]
+jobs:
+  fetch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      STORES: ""
+      CHAINS_ALL: OSHER_AD
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install il-supermarket-scraper==1.1.5 il-supermarket-parsers
+      - name: Store lists
+        run: python tools/price-spike/fetch.py stores
+      - name: Price and promo files
+        run: python tools/price-spike/fetch.py prices
+      - name: Sizes
+        if: always()
+        run: find . -path ./.git -prune -o -type f \( -iname '*.xml' -o -iname '*.gz' \) -printf '%s %p\n' | sort -k2 > sizes.txt; wc -l sizes.txt; du -sh dumps || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: price-spike
+          path: |
+            dumps
+            sizes.txt
+          retention-days: 7
